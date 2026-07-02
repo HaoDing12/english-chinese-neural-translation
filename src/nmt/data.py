@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import random
 
 import torch
 from torch.nn.utils.rnn import pad_sequence
@@ -65,3 +66,37 @@ def build_vocabs(examples: list[ParallelExample]) -> tuple[Vocab, Vocab]:
         Vocab.build([example.source for example in examples]),
         Vocab.build([example.target for example in examples]),
     )
+
+
+@dataclass
+class DatasetSplit:
+    train: list[ParallelExample]
+    valid: list[ParallelExample]
+    test: list[ParallelExample]
+
+
+def split_examples(
+    examples: list[ParallelExample],
+    train_ratio: float = 0.8,
+    valid_ratio: float = 0.1,
+    seed: int = 7,
+) -> DatasetSplit:
+    if not examples:
+        raise ValueError("cannot split an empty dataset")
+    if train_ratio <= 0 or valid_ratio < 0 or train_ratio + valid_ratio >= 1:
+        raise ValueError("train_ratio and valid_ratio must leave room for a test split")
+
+    shuffled = list(examples)
+    random.Random(seed).shuffle(shuffled)
+    train_end = max(1, int(len(shuffled) * train_ratio))
+    valid_end = max(train_end + 1, int(len(shuffled) * (train_ratio + valid_ratio)))
+    valid_end = min(valid_end, len(shuffled) - 1) if len(shuffled) > 2 else len(shuffled)
+
+    train = shuffled[:train_end]
+    valid = shuffled[train_end:valid_end]
+    test = shuffled[valid_end:]
+    if not valid:
+        valid = train[-1:]
+    if not test:
+        test = valid[-1:]
+    return DatasetSplit(train=train, valid=valid, test=test)
