@@ -5,6 +5,8 @@ __pycache__/
 .ruff_cache/
 checkpoints/
 runs/
+data/opus100_en_zh_sample.tsv
+data/opus100_en_zh_sample.tsv.sha256
 *.pt
 *.pth
 .DS_Store
